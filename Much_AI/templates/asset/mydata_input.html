@@ -1,0 +1,391 @@
+{% extends 'base.html' %}
+
+{% block title %}마이데이터 입력 - 자산 관리 역량 진단{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        border-left: 4px solid #1d5091;
+    }
+    
+    .form-section h4 {
+        color: #1d5091;
+        margin-bottom: 1.5rem;
+        font-weight: 600;
+    }
+    
+    .form-control:focus {
+        border-color: #1d5091;
+        box-shadow: 0 0 0 0.2rem rgba(29, 80, 145, 0.25);
+    }
+    
+    .input-group-text {
+        background-color: #1d5091;
+        color: white;
+        border-color: #1d5091;
+    }
+    
+    .checkbox-group {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+    
+    .checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .progress-indicator {
+        position: sticky;
+        top: 20px;
+        z-index: 1000;
+    }
+    
+    .step-indicator {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+    }
+    
+    .step {
+        flex: 1;
+        text-align: center;
+        padding: 0.5rem;
+        background: #e9ecef;
+        margin: 0 0.25rem;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    
+    .step.active {
+        background: #1d5091;
+        color: white;
+    }
+    
+    .step.completed {
+        background: #28a745;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- 진행 상황 표시 -->
+            <div class="step-indicator">
+                <div class="step active">1. 기본정보</div>
+                <div class="step">2. 소득정보</div>
+                <div class="step">3. 자산현황</div>
+                <div class="step">4. 부채현황</div>
+                <div class="step">5. 투자정보</div>
+            </div>
+
+            <form method="post" id="mydataForm">
+                {% csrf_token %}
+                
+                <!-- 1. 기본 정보 -->
+                <div class="form-section">
+                    <h4><i class="fas fa-user me-2"></i>기본 정보</h4>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">이름</label>
+                            <input type="text" class="form-control" name="name" value="김철수" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">나이</label>
+                            <input type="number" class="form-control" name="age" value="32" min="18" max="100" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">신용점수</label>
+                            <input type="number" class="form-control" name="credit_score" value="750" min="300" max="1000" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">직업</label>
+                            <input type="text" class="form-control" name="occupation" value="IT 개발자" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 소득 정보 -->
+                <div class="form-section">
+                    <h4><i class="fas fa-money-bill-wave me-2"></i>소득 정보 (최근 3개월)</h4>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">1개월 전 소득</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="monthly_income_1" value="4500000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">2개월 전 소득</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="monthly_income_2" value="4700000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">3개월 전 소득</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="monthly_income_3" value="4600000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">월평균 지출</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="monthly_expenses" value="3200000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">고정 지출</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="fixed_expenses" value="2000000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 자산 현황 -->
+                <div class="form-section">
+                    <h4><i class="fas fa-piggy-bank me-2"></i>자산 현황</h4>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">총 자산</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="total_assets" value="80000000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">예금/적금</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="savings" value="30000000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">투자 자산</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="investments" value="25000000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">부동산</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="real_estate" value="25000000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. 부채 현황 -->
+                <div class="form-section">
+                    <h4><i class="fas fa-credit-card me-2"></i>부채 현황</h4>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">총 부채</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="total_debt" value="30000000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">주택담보대출</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="mortgage_debt" value="25000000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">신용카드 부채</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="credit_card_debt" value="3000000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">기타 대출</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="other_loans" value="2000000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. 보험 및 투자 정보 -->
+                <div class="form-section">
+                    <h4><i class="fas fa-shield-alt me-2"></i>보험 가입 현황</h4>
+                    <div class="checkbox-group mb-3">
+                        <div class="checkbox-item">
+                            <input type="checkbox" class="form-check-input" name="life_insurance" checked>
+                            <label class="form-check-label">생명보험</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" class="form-check-input" name="health_insurance" checked>
+                            <label class="form-check-label">건강보험</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" class="form-check-input" name="car_insurance" checked>
+                            <label class="form-check-label">자동차보험</label>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">월 보험료</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="insurance_premium" value="250000" required>
+                                <span class="input-group-text">원</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. 투자 포트폴리오 -->
+                <div class="form-section">
+                    <h4><i class="fas fa-chart-pie me-2"></i>투자 포트폴리오 비율</h4>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">주식</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="stock_ratio" value="50.0" min="0" max="100" step="0.1" required>
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">채권</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="bond_ratio" value="25.0" min="0" max="100" step="0.1" required>
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">대체투자</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="alternative_ratio" value="15.0" min="0" max="100" step="0.1" required>
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">현금</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="cash_ratio" value="10.0" min="0" max="100" step="0.1" required>
+                                <span class="input-group-text">%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 제출 버튼 -->
+                <div class="text-center mb-4">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-chart-line me-2"></i>자동 진단 시작하기
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- 사이드바 -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle me-2"></i>진단 안내
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        마이데이터를 기반으로 자동으로 자산 관리 역량을 진단합니다.
+                    </p>
+                    <ul class="list-unstyled small">
+                        <li><i class="fas fa-check text-success me-2"></i>재무 건전성 분석</li>
+                        <li><i class="fas fa-check text-success me-2"></i>위험 관리 평가</li>
+                        <li><i class="fas fa-check text-success me-2"></i>투자 효율성 검토</li>
+                        <li><i class="fas fa-check text-success me-2"></i>부채 관리 분석</li>
+                        <li><i class="fas fa-check text-success me-2"></i>저축 습관 평가</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>빠른 체험
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        샘플 데이터로 바로 진단 결과를 확인해보세요.
+                    </p>
+                    <a href="{% url 'asset:sample_data' %}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-play me-2"></i>샘플 데이터로 체험
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 포트폴리오 비율 합계 검증
+    const portfolioInputs = document.querySelectorAll('input[name*="_ratio"]');
+    
+    function validatePortfolio() {
+        let total = 0;
+        portfolioInputs.forEach(input => {
+            total += parseFloat(input.value) || 0;
+        });
+        
+        if (Math.abs(total - 100) > 0.1) {
+            document.querySelector('button[type="submit"]').disabled = true;
+            document.querySelector('button[type="submit"]').innerHTML = 
+                '<i class="fas fa-exclamation-triangle me-2"></i>포트폴리오 비율 합계가 100%가 되어야 합니다';
+        } else {
+            document.querySelector('button[type="submit"]').disabled = false;
+            document.querySelector('button[type="submit"]').innerHTML = 
+                '<i class="fas fa-chart-line me-2"></i>자동 진단 시작하기';
+        }
+    }
+    
+    portfolioInputs.forEach(input => {
+        input.addEventListener('input', validatePortfolio);
+    });
+    
+    // 초기 검증
+    validatePortfolio();
+    
+    // 폼 제출 시 확인
+    document.getElementById('mydataForm').addEventListener('submit', function(e) {
+        const submitBtn = document.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>진단 처리 중...';
+    });
+});
+</script>
+{% endblock %}
+

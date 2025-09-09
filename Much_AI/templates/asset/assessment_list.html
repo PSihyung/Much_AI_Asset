@@ -1,0 +1,313 @@
+{% extends 'base.html' %}
+
+{% block title %}진단 기록 - 자산 관리 역량 진단{% endblock %}
+
+{% block extra_css %}
+<style>
+    .assessment-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid #1d5091;
+    }
+    .assessment-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .score-badge {
+        font-size: 1.1rem;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+    }
+    
+    .score-excellent { background: linear-gradient(135deg, #28a745, #20c997); }
+    .score-good { background: linear-gradient(135deg, #17a2b8, #6f42c1); }
+    .score-average { background: linear-gradient(135deg, #ffc107, #fd7e14); }
+    .score-poor { background: linear-gradient(135deg, #dc3545, #e83e8c); }
+    
+    .category-score {
+        display: inline-block;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
+        margin: 0.25rem;
+    }
+    
+    .category-financial { background: #1d5091; }
+    .category-risk { background: #ffc107; }
+    .category-investment { background: #28a745; }
+    .category-debt { background: #17a2b8; }
+    
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: #6c757d;
+    }
+    
+    .empty-state i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- 헤더 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h2 mb-1">
+                        <i class="fas fa-history me-2 text-primary"></i>진단 기록
+                    </h1>
+                    <p class="text-muted mb-0">이전 진단 결과를 확인하고 진행 상황을 파악해보세요</p>
+                </div>
+                <a href="{% url 'asset:start_assessment' %}" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>새 진단 시작
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if assessments %}
+        <!-- 통계 요약 -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-clipboard-list fa-2x text-primary mb-2"></i>
+                        <h5 class="card-title">{{ assessments|length }}</h5>
+                        <p class="card-text small text-muted">총 진단 횟수</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
+                        <h5 class="card-title">
+                            {% if assessments %}
+                                {{ assessments.0.total_score }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </h5>
+                        <p class="card-text small text-muted">최신 점수</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-trophy fa-2x text-warning mb-2"></i>
+                        <h5 class="card-title">
+                            {% if assessments %}
+                                {% for assessment in assessments %}
+                                    {% if assessment.total_score >= 80 %}
+                                        {{ assessment.total_score }}
+                                    {% endif %}
+                                {% empty %}
+                                    -
+                                {% endfor %}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </h5>
+                        <p class="card-text small text-muted">최고 점수</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <i class="fas fa-calendar fa-2x text-info mb-2"></i>
+                        <h5 class="card-title">
+                            {% if assessments %}
+                                {{ assessments.0.created_at|date:"m/d" }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </h5>
+                        <p class="card-text small text-muted">최근 진단일</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 진단 기록 목록 -->
+        <div class="row">
+            {% for assessment in assessments %}
+            <div class="col-lg-6 mb-4">
+                <div class="card assessment-card h-100">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">
+                                    <i class="fas fa-clipboard-check me-2"></i>
+                                    {{ assessment.get_assessment_type_display }}
+                                </h6>
+                                <small class="text-muted">
+                                    {{ assessment.created_at|date:"Y년 m월 d일 H:i" }}
+                                </small>
+                            </div>
+                            <span class="badge score-badge 
+                                {% if assessment.total_score >= 80 %}score-excellent
+                                {% elif assessment.total_score >= 60 %}score-good
+                                {% elif assessment.total_score >= 40 %}score-average
+                                {% else %}score-poor{% endif %}">
+                                {{ assessment.total_score }}점
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- 영역별 점수 -->
+                        <div class="mb-3">
+                            <h6 class="text-muted mb-2">영역별 점수</h6>
+                            <div class="d-flex justify-content-center flex-wrap">
+                                <div class="category-score category-financial" 
+                                     title="금융 리터러시">
+                                    {{ assessment.financial_literacy_score }}
+                                </div>
+                                <div class="category-score category-risk" 
+                                     title="위험 관리">
+                                    {{ assessment.risk_management_score }}
+                                </div>
+                                <div class="category-score category-investment" 
+                                     title="투자 지식">
+                                    {{ assessment.investment_knowledge_score }}
+                                </div>
+                            </div>
+                            <div class="text-center mt-2">
+                                <small class="text-muted">
+                                    <i class="fas fa-book me-1"></i>금융리터러시
+                                    <i class="fas fa-shield-alt me-1 ms-2"></i>위험관리
+                                    <i class="fas fa-chart-line me-1 ms-2"></i>투자지식
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- 피드백 미리보기 -->
+                        {% if assessment.feedback %}
+                        <div class="mb-3">
+                            <h6 class="text-muted mb-2">피드백</h6>
+                            <p class="small mb-0 text-truncate" style="max-height: 3rem;">
+                                {{ assessment.feedback|truncatechars:100 }}
+                            </p>
+                        </div>
+                        {% endif %}
+
+                        <!-- 권장사항 미리보기 -->
+                        {% if assessment.recommendations %}
+                        <div class="mb-3">
+                            <h6 class="text-muted mb-2">권장사항</h6>
+                            <p class="small mb-0 text-truncate" style="max-height: 3rem;">
+                                {{ assessment.recommendations|truncatechars:100 }}
+                            </p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer">
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'asset:assessment_result' assessment.id %}" 
+                               class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-eye me-1"></i>상세 보기
+                            </a>
+                            <a href="{% url 'asset:start_assessment' %}" 
+                               class="btn btn-primary btn-sm">
+                                <i class="fas fa-redo me-1"></i>다시 진단
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- 페이지네이션 (필요시) -->
+        {% if assessments.has_other_pages %}
+        <div class="row">
+            <div class="col-12">
+                <nav aria-label="진단 기록 페이지네이션">
+                    <ul class="pagination justify-content-center">
+                        {% if assessments.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1">처음</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ assessments.previous_page_number }}">이전</a>
+                            </li>
+                        {% endif %}
+                        
+                        <li class="page-item active">
+                            <span class="page-link">
+                                {{ assessments.number }} / {{ assessments.paginator.num_pages }}
+                            </span>
+                        </li>
+                        
+                        {% if assessments.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ assessments.next_page_number }}">다음</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ assessments.paginator.num_pages }}">마지막</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        </div>
+        {% endif %}
+
+    {% else %}
+        <!-- 빈 상태 -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body empty-state">
+                        <i class="fas fa-clipboard-list"></i>
+                        <h4>아직 진단 기록이 없습니다</h4>
+                        <p class="mb-4">첫 번째 자산 관리 역량 진단을 시작해보세요!</p>
+                        <a href="{% url 'asset:start_assessment' %}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-play me-2"></i>진단 시작하기
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 카드 호버 효과
+    const assessmentCards = document.querySelectorAll('.assessment-card');
+    assessmentCards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+        });
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+    
+    // 점수에 따른 색상 애니메이션
+    const scoreBadges = document.querySelectorAll('.score-badge');
+    scoreBadges.forEach(badge => {
+        badge.style.opacity = '0';
+        setTimeout(() => {
+            badge.style.transition = 'opacity 0.5s ease';
+            badge.style.opacity = '1';
+        }, Math.random() * 500);
+    });
+});
+</script>
+{% endblock %}
+

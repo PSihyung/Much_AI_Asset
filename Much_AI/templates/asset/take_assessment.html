@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+
+{% block title %}진단 진행 - 자산 관리 역량 진단{% endblock %}
+
+{% block extra_css %}
+<style>
+    .question-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid #1d5091;
+    }
+    .question-card:hover {
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        transform: translateY(-2px);
+    }
+    .progress-bar {
+        background: linear-gradient(90deg, #1d5091, #28a745);
+    }
+    .category-badge {
+        font-size: 0.8rem;
+        padding: 0.25rem 0.5rem;
+    }
+    .rating-scale {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1rem;
+    }
+    .rating-option {
+        text-align: center;
+        flex: 1;
+    }
+    .rating-option input[type="radio"] {
+        transform: scale(1.5);
+        margin-bottom: 0.5rem;
+    }
+    .rating-option label {
+        font-size: 0.9rem;
+        color: #6c757d;
+        cursor: pointer;
+    }
+    .rating-option input[type="radio"]:checked + label {
+        color: #1d5091;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- 진행 상황 표시 -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="mb-0">
+                            <i class="fas fa-clipboard-list me-2"></i>
+                            진단 진행 상황
+                        </h5>
+                        <span class="badge bg-primary">
+                            {{ assessment.assessment_type|title }} 진단
+                        </span>
+                    </div>
+                    <div class="progress mb-2" style="height: 8px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                             role="progressbar" 
+                             style="width: 0%" 
+                             id="progressBar">
+                        </div>
+                    </div>
+                    <small class="text-muted">
+                        <span id="currentQuestion">1</span> / <span id="totalQuestions">{{ questions|length }}</span> 문항
+                    </small>
+                </div>
+            </div>
+
+            <form method="post" id="assessmentForm">
+                {% csrf_token %}
+                
+                {% for question in questions %}
+                <div class="question-card card mb-4" data-question="{{ forloop.counter }}">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge category-badge 
+                                {% if question.category == 'financial_literacy' %}bg-primary
+                                {% elif question.category == 'risk_management' %}bg-warning
+                                {% elif question.category == 'investment' %}bg-success
+                                {% elif question.category == 'debt' %}bg-info
+                                {% endif %}">
+                                {{ question.get_category_display }}
+                            </span>
+                            <small class="text-muted">문항 {{ forloop.counter }}</small>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-title mb-4">{{ question.question_text }}</h6>
+                        
+                        <div class="rating-scale">
+                            <div class="rating-option">
+                                <input type="radio" 
+                                       name="question_{{ question.id }}" 
+                                       value="1" 
+                                       id="q{{ question.id }}_1" 
+                                       required>
+                                <label for="q{{ question.id }}_1">
+                                    <div>1</div>
+                                    <small>매우<br>그렇지 않음</small>
+                                </label>
+                            </div>
+                            <div class="rating-option">
+                                <input type="radio" 
+                                       name="question_{{ question.id }}" 
+                                       value="2" 
+                                       id="q{{ question.id }}_2">
+                                <label for="q{{ question.id }}_2">
+                                    <div>2</div>
+                                    <small>그렇지 않음</small>
+                                </label>
+                            </div>
+                            <div class="rating-option">
+                                <input type="radio" 
+                                       name="question_{{ question.id }}" 
+                                       value="3" 
+                                       id="q{{ question.id }}_3">
+                                <label for="q{{ question.id }}_3">
+                                    <div>3</div>
+                                    <small>보통</small>
+                                </label>
+                            </div>
+                            <div class="rating-option">
+                                <input type="radio" 
+                                       name="question_{{ question.id }}" 
+                                       value="4" 
+                                       id="q{{ question.id }}_4">
+                                <label for="q{{ question.id }}_4">
+                                    <div>4</div>
+                                    <small>그렇다</small>
+                                </label>
+                            </div>
+                            <div class="rating-option">
+                                <input type="radio" 
+                                       name="question_{{ question.id }}" 
+                                       value="5" 
+                                       id="q{{ question.id }}_5">
+                                <label for="q{{ question.id }}_5">
+                                    <div>5</div>
+                                    <small>매우<br>그렇다</small>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+
+                <!-- 제출 버튼 -->
+                <div class="text-center mb-4">
+                    <button type="submit" class="btn btn-primary btn-lg" id="submitBtn" disabled>
+                        <i class="fas fa-check me-2"></i>진단 완료하기
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 안내 모달 -->
+<div class="modal fade" id="infoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-info-circle me-2"></i>진단 안내
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-check text-success me-2"></i>각 질문에 대해 솔직하게 답변해주세요</li>
+                    <li><i class="fas fa-check text-success me-2"></i>1점(매우 그렇지 않음) ~ 5점(매우 그렇다)으로 평가해주세요</li>
+                    <li><i class="fas fa-check text-success me-2"></i>모든 질문에 답변해야 진단을 완료할 수 있습니다</li>
+                    <li><i class="fas fa-check text-success me-2"></i>진단 완료 후 상세한 피드백을 제공해드립니다</li>
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">확인</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const questions = document.querySelectorAll('.question-card');
+    const totalQuestions = questions.length;
+    const progressBar = document.getElementById('progressBar');
+    const currentQuestionSpan = document.getElementById('currentQuestion');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    // 진행 상황 업데이트
+    function updateProgress() {
+        const answeredQuestions = document.querySelectorAll('input[type="radio"]:checked').length;
+        const progress = (answeredQuestions / totalQuestions) * 100;
+        
+        progressBar.style.width = progress + '%';
+        currentQuestionSpan.textContent = answeredQuestions;
+        
+        // 모든 질문에 답변했을 때 제출 버튼 활성화
+        if (answeredQuestions === totalQuestions) {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('btn-secondary');
+            submitBtn.classList.add('btn-success');
+        } else {
+            submitBtn.disabled = true;
+            submitBtn.classList.remove('btn-success');
+            submitBtn.classList.add('btn-secondary');
+        }
+    }
+    
+    // 라디오 버튼 변경 이벤트 리스너
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', updateProgress);
+    });
+    
+    // 페이지 로드 시 진행 상황 초기화
+    updateProgress();
+    
+    // 안내 모달 표시 (첫 방문 시)
+    const isFirstVisit = !localStorage.getItem('assessment_visited');
+    if (isFirstVisit) {
+        const infoModal = new bootstrap.Modal(document.getElementById('infoModal'));
+        infoModal.show();
+        localStorage.setItem('assessment_visited', 'true');
+    }
+    
+    // 폼 제출 시 확인
+    document.getElementById('assessmentForm').addEventListener('submit', function(e) {
+        const answeredQuestions = document.querySelectorAll('input[type="radio"]:checked').length;
+        if (answeredQuestions < totalQuestions) {
+            e.preventDefault();
+            alert('모든 질문에 답변해주세요.');
+            return false;
+        }
+        
+        // 제출 버튼 비활성화 (중복 제출 방지)
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>진단 처리 중...';
+    });
+});
+</script>
+{% endblock %}
+
